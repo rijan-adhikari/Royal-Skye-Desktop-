@@ -1,0 +1,48 @@
+name: Royal Skye Desktop POS CI
+
+on:
+  pull_request:
+    paths:
+      - "app/backend/**"
+      - "app/frontend/**"
+      - ".github/workflows/ci.yml"
+  push:
+    branches: [main]
+    paths:
+      - "app/backend/**"
+      - "app/frontend/**"
+      - ".github/workflows/ci.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install backend dependencies
+        run: pip install -r app/backend/requirements.txt
+      - name: Compile backend and run tests
+        working-directory: app/backend
+        env:
+          PYTHONPATH: .
+        run: |
+          python -m compileall -q app tests
+          python -m unittest discover -s tests -v
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: app/frontend/package-lock.json
+      - name: Build frontend production assets
+        working-directory: app/frontend
+        run: |
+          npm ci
+          npm run build
